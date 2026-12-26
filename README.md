@@ -418,6 +418,11 @@ A C++ Library for manipulating resource forks.
 Converts between disk image formats: Disk Copy 6 (`ndif`, or `ndifcompressed`
 to write a compressed image), Disk Copy 4.2 (`diskcopy42`) and raw volumes (`plainvolume`). Run `ConvertDiskImage --help` for details.
 
+### BuildDesktopFile
+
+Makes a Finder Desktop file for a disk image, by collecting the icons (`BNDL`, `FREF` and
+icon resources) of MacBinary files.
+
 ### Rez
 
 A reimplementation of Apple's Rez resource compiler. Reads `.r` files

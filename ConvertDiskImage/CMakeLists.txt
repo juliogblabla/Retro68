@@ -11,6 +11,9 @@ target_include_directories(DiskImageLib PUBLIC .)
 add_executable(ConvertDiskImage ConvertDiskImage.cc)
 target_link_libraries(ConvertDiskImage DiskImageLib ResourceFiles Boost::filesystem Boost::program_options)
 
-install(TARGETS ConvertDiskImage RUNTIME DESTINATION bin)
+add_executable(BuildDesktopFile BuildDesktopFile.cc)
+target_link_libraries(BuildDesktopFile ResourceFiles Boost::filesystem Boost::program_options)
+
+install(TARGETS ConvertDiskImage BuildDesktopFile RUNTIME DESTINATION bin)
 
 add_subdirectory(Test)
