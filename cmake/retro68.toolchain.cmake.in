@@ -24,6 +24,7 @@ set( CMAKE_SYSTEM_PREFIX_PATH "${RETRO68_ROOT}/m68k-apple-macos/" )
 
 set( MAKE_APPL "${RETRO68_ROOT}/bin/MakeAPPL" )
 set( REZ "${RETRO68_ROOT}/bin/Rez" )
+set( BUILD_DESKTOP_FILE "${RETRO68_ROOT}/bin/BuildDesktopFile" )
 set( CONVERT_DISK_IMAGE "${RETRO68_ROOT}/bin/ConvertDiskImage" )
 set( HFSUTILS_DIR "${RETRO68_ROOT}/bin" )
 set( REZ_INCLUDE_PATH "${RETRO68_ROOT}/m68k-apple-macos/RIncludes" )

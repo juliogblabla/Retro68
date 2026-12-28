@@ -341,6 +341,9 @@ that ends in `.bin` to get a MacBinary file that includes them.
 
 The Raytracer sample uses this to build `Raytracer.img.bin`.
 
+The volume also gets an invisible Desktop file with the icons of all `FILES`. Without it, the
+Finder shows generic icons on a read-only image. Add `NO_DESKTOP` to leave it out.
+
 Components
 ----------
 

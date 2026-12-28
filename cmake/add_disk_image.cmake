@@ -3,6 +3,7 @@
 #     VOLUME <name>
 #     FILES <file.bin>...
 #     [FORMAT plainvolume|diskcopy42|ndif|ndifcompressed]
+#     [NO_DESKTOP]
 #     [DEPENDS <target or file>...])
 #
 # Builds a disk image containing several Mac files, such as an application and
@@ -22,6 +23,14 @@
 #            ndif         an uncompressed image for Disk Copy 6, in multiples of
 #                         800 KB. OUTPUT needs to end in .bin.
 #            ndifcompressed   the same, but compressed.
+#   NO_DESKTOP   don't add a Desktop file. By default, the volume gets one with
+#            the icons of all FILES, as an invisible file named "Desktop". The
+#            Finder needs it to show the icons when the image is mounted. It
+#            can't create the file on a read-only volume, and shows generic
+#            icons without it.
+#            According to the documentation, volumes larger than 2 MB need a
+#            desktop database (the files "Desktop DB" and "Desktop DF") instead,
+#            but in practice, the Desktop file works for them, too.
 #   DEPENDS  what needs to be built first. For the .bin file made by
 #            add_application(<name>), this is <name>_APPL.
 #
@@ -31,9 +40,10 @@
 
 if(CMAKE_SCRIPT_MODE_FILE)
 
-    # Arguments: OUTPUT, VOLUME, FILES (separated by |), FORMAT, HFSUTILS_DIR
-    # and CONVERT_DISK_IMAGE
+    # Arguments: OUTPUT, VOLUME, FILES (separated by |), FORMAT, NO_DESKTOP,
+    # HFSUTILS_DIR, CONVERT_DISK_IMAGE and BUILD_DESKTOP_FILE
 
+    # Runs a command, and sets run_output to what it printed.
     function(run)
         execute_process(COMMAND ${ARGN}
             RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE output)
@@ -41,13 +51,34 @@ if(CMAKE_SCRIPT_MODE_FILE)
             string(REPLACE ";" " " command "${ARGN}")
             message(FATAL_ERROR "${command} failed (${result}):\n${output}")
         endif()
+        set(run_output "${output}" PARENT_SCOPE)
     endfunction()
 
     string(REPLACE "|" ";" FILES "${FILES}")
 
+    # hmount stores the current volume in $HOME/.hcwd. Use a separate directory
+    # for each image, so that several of them can be built at the same time.
+    set(work_dir "${OUTPUT}.tmp")
+    set(volume_file "${work_dir}/volume.dsk")
+    file(REMOVE_RECURSE "${work_dir}")
+    file(REMOVE "${OUTPUT}")
+    file(MAKE_DIRECTORY "${work_dir}")
+    set(ENV{HOME} "${work_dir}")
+
+    set(desktop_file)
+    if(NOT NO_DESKTOP)
+        set(desktop_file "${work_dir}/Desktop.bin")
+        run("${BUILD_DESKTOP_FILE}" --output "${desktop_file}" ${FILES})
+        if(run_output)
+            # Show the warnings
+            string(STRIP "${run_output}" run_output)
+            message("${run_output}")
+        endif()
+    endif()
+
     set(file_count 0)
     set(file_bytes 0)
-    foreach(f ${FILES})
+    foreach(f ${FILES} ${desktop_file})
         # file(SIZE) needs CMake 3.14
         file(READ "${f}" contents HEX)
         string(LENGTH "${contents}" digits)
@@ -90,21 +121,16 @@ if(CMAKE_SCRIPT_MODE_FILE)
         endwhile()
     endif()
 
-    # hmount stores the current volume in $HOME/.hcwd. Use a separate directory
-    # for each image, so that several of them can be built at the same time.
-    set(work_dir "${OUTPUT}.tmp")
-    set(volume_file "${work_dir}/volume.dsk")
-    file(REMOVE_RECURSE "${work_dir}")
-    file(REMOVE "${OUTPUT}")
-    file(MAKE_DIRECTORY "${work_dir}")
-    set(ENV{HOME} "${work_dir}")
-
     run(dd if=/dev/zero "of=${volume_file}" bs=1024 count=${kilobytes})
     run("${HFSUTILS_DIR}/hformat" -l "${VOLUME}" "${volume_file}")
     run("${HFSUTILS_DIR}/hmount" "${volume_file}")
     foreach(f ${FILES})
         run("${HFSUTILS_DIR}/hcopy" -m "${f}" :)
     endforeach()
+    if(desktop_file)
+        run("${HFSUTILS_DIR}/hcopy" -m "${desktop_file}" :Desktop)
+        run("${HFSUTILS_DIR}/hattrib" +i :Desktop)
+    endif()
     run("${HFSUTILS_DIR}/humount")
 
     if(FORMAT STREQUAL "plainvolume")
@@ -125,9 +151,10 @@ set(RETRO68_DISK_IMAGE_SCRIPT "${CMAKE_CURRENT_LIST_FILE}")
 
 function(add_disk_image name)
 
+    set(options NO_DESKTOP)
     set(oneValueArgs OUTPUT VOLUME FORMAT)
     set(multiValueArgs FILES DEPENDS)
-    cmake_parse_arguments(ARGS "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+    cmake_parse_arguments(ARGS "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     if(ARGS_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "add_disk_image(${name}): unknown arguments: ${ARGS_UNPARSED_ARGUMENTS}")
@@ -164,8 +191,10 @@ function(add_disk_image name)
                 "-DVOLUME=${ARGS_VOLUME}"
                 "-DFILES=${files_arg}"
                 "-DFORMAT=${ARGS_FORMAT}"
+                "-DNO_DESKTOP=${ARGS_NO_DESKTOP}"
                 "-DHFSUTILS_DIR=${HFSUTILS_DIR}"
                 "-DCONVERT_DISK_IMAGE=${CONVERT_DISK_IMAGE}"
+                "-DBUILD_DESKTOP_FILE=${BUILD_DESKTOP_FILE}"
                 -P "${RETRO68_DISK_IMAGE_SCRIPT}"
         DEPENDS ${files} ${ARGS_DEPENDS} "${RETRO68_DISK_IMAGE_SCRIPT}"
         COMMENT "Building disk image ${ARGS_OUTPUT}"

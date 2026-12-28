@@ -162,6 +162,7 @@ pkgs: prevPkgs: {
 
               set(REZ "${pkgs.buildPackages.retro68.tools}/bin/Rez" )
               set(REZ_TEMPLATES_PATH ${pkgs.retro68.libretro}/RIncludes)
+              set(BUILD_DESKTOP_FILE "${pkgs.buildPackages.retro68.tools}/bin/BuildDesktopFile" )
               set(CONVERT_DISK_IMAGE "${pkgs.buildPackages.retro68.tools}/bin/ConvertDiskImage" )
               set(HFSUTILS_DIR "${pkgs.buildPackages.retro68.hfsutils}/bin" )
 

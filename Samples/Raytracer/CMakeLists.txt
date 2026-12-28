@@ -57,6 +57,7 @@ else()
         OUTPUT Raytracer.img.bin
         VOLUME "Raytracer"
         FORMAT diskcopy42
+        NO_DESKTOP
         FILES Raytracer.bin Raytracer2.bin
         DEPENDS Raytracer_APPL Raytracer2_APPL)
 endif()
